@@ -880,6 +880,9 @@ class DirectLabelPrintProduct extends Module
 
     private function formatNumber($value)
     {
+        // Khewa PS 9.2: print prices the old 1.7 way ("59,00"), as the store labels always had.
+        return number_format((float) $value, 2, ',', '.');
+
         // Khewa PS 9.2: the locale is not always set on the context (ajax calls), fall back to the shop locale.
         $locale = $this->context->currentLocale ?: Tools::getContextLocale($this->context);
         $result = $locale->formatNumber((float) $value);
