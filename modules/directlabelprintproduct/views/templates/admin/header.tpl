@@ -164,7 +164,7 @@
 
         var selected=[];
         for (var i = 0; i < pForm.elements.length; i++){
-            if (pForm.elements[i].name == "productBox[]" || pForm.elements[i].name == "bulk_action_selected_products[]") {
+            if (pForm.elements[i].name == "productBox[]" || pForm.elements[i].name == "bulk_action_selected_products[]" || pForm.elements[i].name == "product_bulk[]") { {* Khewa PS 9.2: product_bulk[] is the 9.2 products list checkbox *}
                 if(pForm.elements[i].checked){
                     selected[selected.length]=pForm.elements[i].value;
                 }
@@ -317,6 +317,19 @@
                        "</a>");
            }
 
+           {* Khewa PS 9.2: add the bulk print items to the 9.2 products list "Bulk actions" menu *}
+           var bulk9 = $(".adminproducts .js-bulk-actions-btn").next(".dropdown-menu");
+           var bulk9Form = "$('input[name=&quot;product_bulk[]&quot;]').first().closest('form')[0]";
+           var bulk9Items = [
+               [false, false, "{l s='Products Only' mod='directlabelprintproduct'}"],
+               [true, false, "{l s='Products + Combinations' mod='directlabelprintproduct'}"],
+               [true, true, "{l s='Combinations Only' mod='directlabelprintproduct'}"]
+           ];
+           for (var b9 = 0; b9 < bulk9Items.length; b9++) {
+               bulk9.append("<button type=\"button\" class=\"dropdown-item dlpp-bulk-label\" onclick=\"printLabelSelectedProducts(" + bulk9Form + "," + bulk9Items[b9][0] + "," + bulk9Items[b9][1] + ");return false;\">" +
+                   "<img src=\"{$dlppb_module_folder|escape:'html':'UTF-8'}views/img/icon-print.png\" style=\"height:18px\"/>&nbsp;{l s='Print Product Labels' mod='directlabelprintproduct'} - " + bulk9Items[b9][2] + "</button>");
+           }
+
            //Products page - Combinations & Quantity
                 setTimeout(function(){
                         $(".adminproducts .attribute-actions .btn-group").append("" +
@@ -398,6 +411,38 @@
                        }
                    }
                }, 3000);
+
+           {* Khewa PS 9.2: label button on each row of the 9.2 product page combinations list (loaded by ajax, so checked every 1.5 s) *}
+           var dlppEditMatch = window.location.pathname.match(/\/products(?:-v2)?\/(\d+)\/edit/);
+           if (dlppEditMatch) {
+               setInterval(function() {
+                   var dlppRows = document.querySelectorAll("tr.combination-list-row");
+                   for (var r = 0; r < dlppRows.length; r++) {
+                       var dlppSel = dlppRows[r].querySelector("input.combination-is-selected");
+                       var dlppComb = dlppSel ? dlppSel.value : "";
+                       if (!/^\d+$/.test(dlppComb)) {
+                           continue;
+                       }
+                       var dlppBtn = dlppRows[r].querySelector(".dlpp-comb-label");
+                       if (!dlppBtn) {
+                           dlppBtn = document.createElement("a");
+                           dlppBtn.href = "#";
+                           dlppBtn.className = "btn tooltip-link dlpp-comb-label";
+                           dlppBtn.title = "Label";
+                           dlppBtn.innerHTML = "<img src=\"{$dlppb_module_folder|escape:'html':'UTF-8'}views/img/icon-print.png\" style=\"height:22px\"/>";
+                           dlppBtn.onclick = function(e) {
+                               e.preventDefault();
+                               e.stopPropagation();
+                               printProductLabelOf(dlppEditMatch[1], this.getAttribute("data-combination"));
+                               return false;
+                           };
+                           var dlppCell = dlppRows[r].querySelector(".combination-row-actions") || dlppRows[r].lastElementChild;
+                           dlppCell.appendChild(dlppBtn);
+                       }
+                       dlppBtn.setAttribute("data-combination", dlppComb);
+                   }
+               }, 1500);
+           }
 
 
         };
