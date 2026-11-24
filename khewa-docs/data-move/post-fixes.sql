@@ -120,3 +120,49 @@ UPDATE ps_configuration l JOIN khewa_cutover.ps_configuration c
   ON c.name = l.name AND c.id_shop <=> l.id_shop AND c.id_shop_group <=> l.id_shop_group
 SET l.value = c.value, l.date_upd = c.date_upd
 WHERE l.name = 'label_dymosoftwaretype';
+
+-- ===== G. ISBN values 9.2 refuses, so "Duplicate" failed (24 Nov 2026) =====
+-- Same change for the live server: for-live/duplicate-fix.sql
+
+-- 1. Backups (kept, not dropped)
+CREATE TABLE IF NOT EXISTS `ps_khewa_isbn_backup_product` (
+  `id_product` int(10) unsigned NOT NULL,
+  `isbn` varchar(32) DEFAULT NULL,
+  PRIMARY KEY (`id_product`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ps_khewa_isbn_backup_combination` (
+  `id_product_attribute` int(10) unsigned NOT NULL,
+  `id_product` int(10) unsigned NOT NULL,
+  `isbn` varchar(32) DEFAULT NULL,
+  PRIMARY KEY (`id_product_attribute`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- The long pattern below is the same check 9.2 uses (src/Core/Domain/Product/ValueObject/Isbn.php VALID_PATTERN).
+-- It is written out each time (not in a @variable) so it takes the table's own collation.
+
+INSERT IGNORE INTO `ps_khewa_isbn_backup_product` (`id_product`, `isbn`)
+SELECT `id_product`, `isbn` FROM `ps_product`
+WHERE `isbn` IS NOT NULL AND `isbn` <> '' AND `isbn` NOT REGEXP '^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]){3})[- 0-9X]{13}$|97[89][0-9]{10}$|(?=(?:[0-9]+[- ]){4})[- 0-9]{17}$)(?:97[89][- ]?)?[0-9]{1,5}[- ]?[0-9]+[- ]?[0-9]+[- ]?[0-9X]$';
+
+INSERT IGNORE INTO `ps_khewa_isbn_backup_combination` (`id_product_attribute`, `id_product`, `isbn`)
+SELECT `id_product_attribute`, `id_product`, `isbn` FROM `ps_product_attribute`
+WHERE `isbn` IS NOT NULL AND `isbn` <> '' AND `isbn` NOT REGEXP '^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]){3})[- 0-9X]{13}$|97[89][0-9]{10}$|(?=(?:[0-9]+[- ]){4})[- 0-9]{17}$)(?:97[89][- ]?)?[0-9]{1,5}[- ]?[0-9]+[- ]?[0-9]+[- ]?[0-9X]$';
+
+-- 2. Clear the ISBN values 9.2 refuses
+UPDATE `ps_product` SET `isbn` = ''
+WHERE `isbn` IS NOT NULL AND `isbn` <> '' AND `isbn` NOT REGEXP '^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]){3})[- 0-9X]{13}$|97[89][0-9]{10}$|(?=(?:[0-9]+[- ]){4})[- 0-9]{17}$)(?:97[89][- ]?)?[0-9]{1,5}[- ]?[0-9]+[- ]?[0-9]+[- ]?[0-9X]$';
+
+UPDATE `ps_product_attribute` SET `isbn` = ''
+WHERE `isbn` IS NOT NULL AND `isbn` <> '' AND `isbn` NOT REGEXP '^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]){3})[- 0-9X]{13}$|97[89][0-9]{10}$|(?=(?:[0-9]+[- ]){4})[- 0-9]{17}$)(?:97[89][- ]?)?[0-9]{1,5}[- ]?[0-9]+[- ]?[0-9]+[- ]?[0-9X]$';
+
+-- 3. Turn off upc2isbn (it copies UPC into ISBN again when its settings page is opened)
+UPDATE `ps_module` SET `active` = 0 WHERE `name` = 'upc2isbn';
+DELETE ms FROM `ps_module_shop` ms JOIN `ps_module` m ON m.`id_module` = ms.`id_module` WHERE m.`name` = 'upc2isbn';
+
+-- Check: both counts should be 0, the backup counts show how many were cleared
+SELECT
+  (SELECT COUNT(*) FROM `ps_product` WHERE `isbn` <> '' AND `isbn` NOT REGEXP '^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]){3})[- 0-9X]{13}$|97[89][0-9]{10}$|(?=(?:[0-9]+[- ]){4})[- 0-9]{17}$)(?:97[89][- ]?)?[0-9]{1,5}[- ]?[0-9]+[- ]?[0-9]+[- ]?[0-9X]$') AS products_still_bad,
+  (SELECT COUNT(*) FROM `ps_product_attribute` WHERE `isbn` <> '' AND `isbn` NOT REGEXP '^(?:ISBN(?:-1[03])?:? )?(?=[0-9X]{10}$|(?=(?:[0-9]+[- ]){3})[- 0-9X]{13}$|97[89][0-9]{10}$|(?=(?:[0-9]+[- ]){4})[- 0-9]{17}$)(?:97[89][- ]?)?[0-9]{1,5}[- ]?[0-9]+[- ]?[0-9]+[- ]?[0-9X]$') AS combinations_still_bad,
+  (SELECT COUNT(*) FROM `ps_khewa_isbn_backup_product`) AS products_cleared,
+  (SELECT COUNT(*) FROM `ps_khewa_isbn_backup_combination`) AS combinations_cleared;
