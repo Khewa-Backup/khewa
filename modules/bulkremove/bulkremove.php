@@ -456,10 +456,13 @@ $exist = array();
      */
      
 
-    // Khewa PS 9.2: the registered hook is displayBackOfficeHeader, and 9.2's product page has no ?controller= in the URL,
-    // so the old code never ran. Same rule: opening a product named "copy of ..." clears UPC and ISBN on its combinations.
+    // Khewa PS 9.2: opening a product named "copy of ..." used to clear UPC and ISBN on its combinations
+    // (Khewa rule since 2021, also active on 1.7). Turned off 24 Nov 2026 at the owner's request:
+    // copies now keep the original's size barcodes, like PrestaShop does by itself.
     public function hookDisplayBackOfficeHeader()
     {
+        return ''; // Khewa PS 9.2: rule turned off, see above. The old code is kept below.
+
         $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
         if (!preg_match('#/sell/catalog/products(?:-v2)?/(\d+)/edit#', $uri, $m)
             && !(Tools::getValue('controller') == 'AdminProducts' && ($m = array(1 => (int) Tools::getValue('id_product'))) && $m[1])) {
