@@ -529,6 +529,13 @@ class WKInventory extends Module
 
     public function modifyProduct($params)
     {
+        // Khewa PS 9.2: 9.2 also fires the update hook while it copies a product, before the sizes exist.
+        // Skip that step, so a copy of a product with sizes does not get a product-level UPC.
+        // The copy gets its new size barcodes on its first Save (bulkremove empties them when the copy opens).
+        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        if (strpos($uri, '/duplicate') !== false || strpos($uri, '-duplicate') !== false) {
+            return;
+        }
         $productObj = new Product($params['id_product'], false);
         if (Validate::isLoadedObject($productObj)) {
             $this->saveBarcodes($productObj, false);
