@@ -519,3 +519,12 @@ Tested as a store staff account (profile 6 "Sales"): 3 dots > "Label" on product
 - **Barcode on copies.** 1.7 kept the UPC and EAN on a copy (live 1.7: 18455 and 18457 both have UPC 400000050454). 9.2 does the same: the product UPC and every size's UPC are copied. So once copying works, the label of a copy prints the same barcode as the original, like before. The label module's own "auto UPC" never worked on 1.7 either (no start value set), so it is left as it was.
 - **Tested locally** as employee 1, shop Khewa: copies of 17661, 16780, 16264 and 16857 (sizes, 2 shops) were right: name "copy of ...", turned off, only the current store, images, categories, sizes with their UPC and EAN. The label data for the copies has the UPC. Test copies deleted.
 - Local only: 18458 could not be copied because its newest image files are not on this Mac. On live the files are there.
+
+## Stray black hearts fix (24 Nov 2026)
+
+Big solid black hearts showed on product lists, above the menu bar, and on the order confirmation page over "Order items".
+
+- **Cause.** The old wishlist module `an_wishlist` adds a black heart to every product in a list (hook `displayProductListReviews`). Its own CSS (`.an_wishlist-mini { top: -238px }`) moves that heart 238px up. In list view it lands next to the price of the product above, and the first one lands on the menu bar. On the order confirmation, the "Our Products" block (ps_featuredproducts) pushes 4 of them up onto "Order items". The old 1.7 shop had the same hearts in list view, but there the menu covered the first one, so it was less easy to see.
+- **Not needed.** The shop's real wishlist is `iqitwishlist` (outline heart under "Add to cart", "Wishlist (n)" at the top). `an_wishlist` has no new wishlists since 2022.
+- **Fix (data only, no code).** `for-live/wishlist-hearts-fix.sql` takes `an_wishlist` off `displayProductListReviews` only. The module stays on; its cart and account parts are untouched. On live: run the SQL, then Advanced Parameters > Performance > "Clear cache" (the "Our Products" block keeps its old HTML in the cache until then).
+- **Tested locally:** Wish Cards list, home page and an order confirmation page show no black hearts; the iqitwishlist outline hearts are still there.
