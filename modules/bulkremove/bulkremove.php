@@ -456,8 +456,14 @@ $exist = array();
      */
      
 
-    // Khewa PS 9.2: the registered hook is displayBackOfficeHeader, and 9.2's product page has no ?controller= in the URL,
-    // so the old code never ran. Same rule: opening a product named "copy of ..." clears UPC and ISBN on its combinations.
+    // Khewa rule (since 2021): opening a copy of a product empties its UPC, so the copy does not keep the
+    // original's barcode. On Save, wkinventory then gives each empty UPC a new 400... code.
+    // Khewa PS 9.2 (26 Nov 2026):
+    //  - 9.2's product page has no ?controller= in the URL, so the product id is read from the address;
+    //  - a copy is named "copy of ..." in English and "copie de ..." in French: both are matched, in any language of this shop;
+    //  - the product's own UPC is emptied too (products without sizes, like jewellery), not only the sizes' UPCs;
+    //  - only products made in the last 2 days, and only a UPC that another product also uses, are emptied.
+    //    So a copy's new codes are never emptied again, and an old product that still has "copy of" in a name is left alone.
     public function hookDisplayBackOfficeHeader()
     {
         $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
@@ -466,19 +472,45 @@ $exist = array();
             return '';
         }
         $id_product = (int) $m[1];
-        $product_name = (string) Db::getInstance()->getValue(
-            'SELECT `name` FROM `' . _DB_PREFIX_ . 'product_lang` WHERE id_product = ' . $id_product . ' AND id_lang = ' . (int) $this->context->language->id
+        $db = Db::getInstance();
+        $p = _DB_PREFIX_;
+        $id_shop = (int) $this->context->shop->id;
+
+        $is_copy = (bool) $db->getValue(
+            'SELECT 1 FROM `' . $p . 'product_lang` WHERE id_product = ' . $id_product
+            . ($id_shop ? ' AND id_shop = ' . $id_shop : '')
+            . " AND (`name` LIKE '%copy of%' OR `name` LIKE '%copie de%')"
         );
-        if ($product_name !== '' && stripos($product_name, 'copy of') !== false) {
-            Db::getInstance()->update(
-                'product_attribute',
-                array(
-                    'upc' => '',
-                    'isbn' => '',
-                ),
-                'id_product =' . $id_product
-            );
+        $is_new = (bool) $db->getValue(
+            'SELECT 1 FROM `' . $p . 'product` WHERE id_product = ' . $id_product
+            . " AND date_add >= '" . pSQL(date('Y-m-d H:i:s', time() - 2 * 86400)) . "'"
+        );
+        if (!$is_copy || !$is_new) {
+            return '';
         }
+
+        // Is this UPC also used by another product (or another product's size)?
+        $shared = function ($upc) use ($db, $p, $id_product) {
+            $upc = pSQL($upc);
+
+            return (bool) $db->getValue(
+                "SELECT 1 FROM `{$p}product` WHERE upc = '$upc' AND id_product <> $id_product"
+            ) || (bool) $db->getValue(
+                "SELECT 1 FROM `{$p}product_attribute` WHERE upc = '$upc' AND id_product <> $id_product"
+            );
+        };
+
+        $product_upc = (string) $db->getValue('SELECT upc FROM `' . $p . 'product` WHERE id_product = ' . $id_product);
+        if ($product_upc !== '' && $shared($product_upc)) {
+            $db->update('product', array('upc' => '', 'isbn' => ''), 'id_product = ' . $id_product);
+        }
+        $sizes = $db->executeS('SELECT id_product_attribute, upc FROM `' . $p . 'product_attribute` WHERE id_product = ' . $id_product . " AND upc <> ''");
+        foreach ((array) $sizes as $size) {
+            if ($shared($size['upc'])) {
+                $db->update('product_attribute', array('upc' => '', 'isbn' => ''), 'id_product_attribute = ' . (int) $size['id_product_attribute']);
+            }
+        }
+
         return '';
     }
 
