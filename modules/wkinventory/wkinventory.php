@@ -536,9 +536,46 @@ class WKInventory extends Module
         if (strpos($uri, '/duplicate') !== false || strpos($uri, '-duplicate') !== false) {
             return;
         }
+        $this->khewaClearCopiedProductUpc((int) $params['id_product']);
         $productObj = new Product($params['id_product'], false);
         if (Validate::isLoadedObject($productObj)) {
             $this->saveBarcodes($productObj, false);
+        }
+    }
+
+    /**
+     * Khewa PS 9.2 (26 Nov 2026): a product without sizes keeps its UPC in the main product form, and 9.2 builds that
+     * form before bulkremove empties the UPC, so Save writes the original's UPC back. So here, on Save: if this product
+     * is a new copy ("copy of" / "copie de", made in the last 2 days) and its own UPC is also used by another product,
+     * empty it. saveBarcodes() then gives it a new code. Same checks as bulkremove's hook.
+     */
+    private function khewaClearCopiedProductUpc($id_product)
+    {
+        if ($id_product <= 0) {
+            return;
+        }
+        $db = Db::getInstance();
+        $p = _DB_PREFIX_;
+        $is_copy = (bool) $db->getValue(
+            "SELECT 1 FROM `{$p}product_lang` WHERE id_product = $id_product AND (`name` LIKE '%copy of%' OR `name` LIKE '%copie de%')"
+        );
+        $is_new = (bool) $db->getValue(
+            "SELECT 1 FROM `{$p}product` WHERE id_product = $id_product AND date_add >= '" . pSQL(date('Y-m-d H:i:s', time() - 2 * 86400)) . "'"
+        );
+        if (!$is_copy || !$is_new) {
+            return;
+        }
+        $upc = (string) $db->getValue("SELECT upc FROM `{$p}product` WHERE id_product = $id_product");
+        if ($upc === '') {
+            return;
+        }
+        $u = pSQL($upc);
+        $shared = (bool) $db->getValue("SELECT 1 FROM `{$p}product` WHERE upc = '$u' AND id_product <> $id_product")
+            || (bool) $db->getValue("SELECT 1 FROM `{$p}product_attribute` WHERE upc = '$u' AND id_product <> $id_product");
+        if ($shared) {
+            $db->update('product', array('upc' => '', 'isbn' => ''), 'id_product = ' . (int) $id_product);
+            // the product was already read once in this request: drop that cached copy, so saveBarcodes() sees the empty UPC
+            Cache::clean('objectmodel_Product_' . (int) $id_product . '_*');
         }
     }
 
