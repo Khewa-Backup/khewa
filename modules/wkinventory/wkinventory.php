@@ -541,6 +541,30 @@ class WKInventory extends Module
         if (Validate::isLoadedObject($productObj)) {
             $this->saveBarcodes($productObj, false);
         }
+        $this->khewaCopyUpcToIsbn((int) $params['id_product']);
+    }
+
+    /**
+     * Khewa PS 9.2 (3 Dec 2026): on Save, put the barcode (UPC) into ISBN too, for the product and each size.
+     * An empty barcode leaves ISBN as it is. Plain SQL, so no save hooks run again.
+     */
+    private function khewaCopyUpcToIsbn($id_product, $id_product_attribute = 0)
+    {
+        if ($id_product <= 0 && $id_product_attribute <= 0) {
+            return;
+        }
+        $db = Db::getInstance();
+        $p = _DB_PREFIX_;
+        if ($id_product_attribute > 0) {
+            $db->execute("UPDATE `{$p}product_attribute` SET isbn = upc WHERE id_product_attribute = " . (int) $id_product_attribute
+                . " AND upc IS NOT NULL AND upc <> '' AND NOT (isbn <=> upc)");
+            return;
+        }
+        $db->execute("UPDATE `{$p}product` SET isbn = upc WHERE id_product = " . (int) $id_product
+            . " AND upc IS NOT NULL AND upc <> '' AND NOT (isbn <=> upc)");
+        $db->execute("UPDATE `{$p}product_attribute` SET isbn = upc WHERE id_product = " . (int) $id_product
+            . " AND upc IS NOT NULL AND upc <> '' AND NOT (isbn <=> upc)");
+        Cache::clean('objectmodel_Product_' . (int) $id_product . '_*');
     }
 
     /**
@@ -629,6 +653,10 @@ class WKInventory extends Module
     */
     public function hookActionObjectUpdateAfter(array $params)
     {
+        // Khewa: a size saved on its own (size form or wkinventory) also gets its barcode copied into ISBN
+        if ($this->active && isset($params['object']) && $params['object'] instanceof Combination && (int) $params['object']->id > 0) {
+            $this->khewaCopyUpcToIsbn(0, (int) $params['object']->id);
+        }
         if ($this->active && Configuration::get('PS_ADVANCED_STOCK_MANAGEMENT') &&
             isset($params['object']) && is_object($params['object'])) {
             if ($params['object'] instanceof Stock) {
