@@ -420,7 +420,7 @@ final class TwoFactor
             'ip' => pSQL(substr($ip, 0, 45)),
             'user_agent' => pSQL(mb_substr($userAgent, 0, 255)),
         ]);
-        self::log('computer trusted for ' . self::trustDays() . ' days', 1, $idEmployee, $ip);
+        self::log('browser trusted for ' . self::trustDays() . ' days', 1, $idEmployee, $ip);
 
         return ['token' => $token, 'expires' => $expires];
     }
@@ -452,18 +452,18 @@ final class TwoFactor
         $staff = self::employee($idEmployee);
         if ($staff === null || $staff['active'] !== 1) {
             $db->delete('khewatwofactor_trusted', '`id_trusted` = ' . $id);
-            self::log('trusted computer refused: staff member is disabled', 2, $idEmployee, $ip);
+            self::log('trusted browser refused: staff member is disabled', 2, $idEmployee, $ip);
 
             return false;
         }
         if (!hash_equals((string) $row['passwd_sig'], self::passwdSig($staff['passwd']))) {
             $db->delete('khewatwofactor_trusted', '`id_trusted` = ' . $id);
-            self::log('trusted computer refused: password changed since it was trusted', 2, $idEmployee, $ip);
+            self::log('trusted browser refused: password changed since it was trusted', 2, $idEmployee, $ip);
 
             return false;
         }
         $db->update('khewatwofactor_trusted', ['last_used' => time()], '`id_trusted` = ' . $id);
-        self::log('login accepted: trusted computer, no code needed', 1, $idEmployee, $ip);
+        self::log('login accepted: trusted browser, no code needed', 1, $idEmployee, $ip);
 
         return true;
     }

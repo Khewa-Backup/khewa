@@ -10,12 +10,12 @@ Customers are not touched. Only staff.
 - The code works for 10 minutes, and only once.
 - After 5 wrong tries the code is dead. Click "Send a new code".
 - "Send a new code" works once every 60 seconds, and at most 5 times an hour.
-- The box "Trust this computer for 30 days" skips the code on that computer.
+- The box "Trust this browser for 30 days" skips the code on that computer.
   A password change or a switched-off staff member ends that trust.
 - Every code sent, every good code, every wrong code and every lockout is in
   Advanced Parameters > Logs. Look for "Staff login code".
 - Settings: Modules > Khewa staff login code > Configure.
-  There you can turn it on or off, set the trust days, and remove trusted computers.
+  There you can turn it on or off, set the trust days, and remove trusted browsers.
 
 ## Before you install: make sure live email works
 

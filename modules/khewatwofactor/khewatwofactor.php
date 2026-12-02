@@ -164,10 +164,10 @@ class Khewatwofactor extends Module
                 }
             } elseif (Tools::isSubmit('khewa2fa_delete_all')) {
                 TwoFactor::deleteAllTrusted();
-                $output .= $this->displayConfirmation($this->l('All trusted computers removed.'));
+                $output .= $this->displayConfirmation($this->l('All trusted browsers removed.'));
             } elseif (Tools::getValue('khewa2fa_delete')) {
                 TwoFactor::deleteTrusted((int) Tools::getValue('khewa2fa_delete'));
-                $output .= $this->displayConfirmation($this->l('Trusted computer removed.'));
+                $output .= $this->displayConfirmation($this->l('Trusted browser removed.'));
             }
         }
 

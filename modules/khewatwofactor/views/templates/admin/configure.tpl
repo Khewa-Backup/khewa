@@ -33,7 +33,7 @@
     </div>
 
     <div class="form-group">
-      <label class="control-label col-lg-3" for="khewa2fa_trust_days">{l s='Trust a computer for (days)' mod='khewatwofactor'}</label>
+      <label class="control-label col-lg-3" for="khewa2fa_trust_days">{l s='Trust a browser for (days)' mod='khewatwofactor'}</label>
       <div class="col-lg-2">
         <input type="number" min="1" max="365" name="khewa2fa_trust_days" id="khewa2fa_trust_days" value="{$k2fa_trust_days|intval}">
       </div>
@@ -45,7 +45,7 @@
   </div>
 
   <div class="panel">
-    <div class="panel-heading"><i class="icon-desktop"></i> {l s='Trusted computers' mod='khewatwofactor'} ({$k2fa_trusted|count})</div>
+    <div class="panel-heading"><i class="icon-desktop"></i> {l s='Trusted browsers' mod='khewatwofactor'} ({$k2fa_trusted|count})</div>
     {if $k2fa_trusted}
       <table class="table">
         <thead>
@@ -74,10 +74,10 @@
         </tbody>
       </table>
       <div class="panel-footer">
-        <button type="submit" name="khewa2fa_delete_all" value="1" class="btn btn-danger pull-right"><i class="icon-trash"></i> {l s='Remove all trusted computers' mod='khewatwofactor'}</button>
+        <button type="submit" name="khewa2fa_delete_all" value="1" class="btn btn-danger pull-right"><i class="icon-trash"></i> {l s='Remove all trusted browsers' mod='khewatwofactor'}</button>
       </div>
     {else}
-      <p>{l s='No trusted computers.' mod='khewatwofactor'}</p>
+      <p>{l s='No trusted browsers.' mod='khewatwofactor'}</p>
     {/if}
   </div>
 </form>
