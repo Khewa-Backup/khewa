@@ -60,3 +60,8 @@ Sales_Reports/
 
 # Regenerated sitemaps
 *_sitemap.xml
+
+# Khewa: files the shop makes by itself
+/themes/*/assets/cache/*
+!/themes/*/assets/cache/index.php
+/modules/wktrash/views/img/**/*.jpg
