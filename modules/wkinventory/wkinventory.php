@@ -545,8 +545,11 @@ class WKInventory extends Module
     }
 
     /**
-     * Khewa PS 9.2 (3 Dec 2026): on Save, put the barcode (UPC) into ISBN too, for the product and each size.
-     * An empty barcode leaves ISBN as it is. Plain SQL, so no save hooks run again.
+     * Khewa PS 9.2 (3 Dec 2026, changed 5 Dec): on Save, fill ISBN from the barcode (UPC), for the product and each size.
+     * 9.2 refuses a 12-digit barcode as ISBN (it wants 10 digits, or 13 digits starting 978/979), so we make a valid
+     * ISBN-13 from it: 978 + the last 9 digits of the barcode without its check digit + an ISBN check digit.
+     * Example: barcode 400000036311 -> ISBN 9780000036316. An empty barcode leaves ISBN as it is.
+     * Plain SQL, so no save hooks run again.
      */
     private function khewaCopyUpcToIsbn($id_product, $id_product_attribute = 0)
     {
@@ -555,16 +558,45 @@ class WKInventory extends Module
         }
         $db = Db::getInstance();
         $p = _DB_PREFIX_;
+        $rows = array();
         if ($id_product_attribute > 0) {
-            $db->execute("UPDATE `{$p}product_attribute` SET isbn = upc WHERE id_product_attribute = " . (int) $id_product_attribute
-                . " AND upc IS NOT NULL AND upc <> '' AND NOT (isbn <=> upc)");
-            return;
+            foreach ((array) $db->executeS("SELECT id_product_attribute AS id, upc, isbn FROM `{$p}product_attribute` WHERE id_product_attribute = " . (int) $id_product_attribute) as $r) {
+                $rows[] = array('product_attribute', 'id_product_attribute', $r);
+            }
+        } else {
+            foreach ((array) $db->executeS("SELECT id_product AS id, upc, isbn FROM `{$p}product` WHERE id_product = " . (int) $id_product) as $r) {
+                $rows[] = array('product', 'id_product', $r);
+            }
+            foreach ((array) $db->executeS("SELECT id_product_attribute AS id, upc, isbn FROM `{$p}product_attribute` WHERE id_product = " . (int) $id_product) as $r) {
+                $rows[] = array('product_attribute', 'id_product_attribute', $r);
+            }
         }
-        $db->execute("UPDATE `{$p}product` SET isbn = upc WHERE id_product = " . (int) $id_product
-            . " AND upc IS NOT NULL AND upc <> '' AND NOT (isbn <=> upc)");
-        $db->execute("UPDATE `{$p}product_attribute` SET isbn = upc WHERE id_product = " . (int) $id_product
-            . " AND upc IS NOT NULL AND upc <> '' AND NOT (isbn <=> upc)");
-        Cache::clean('objectmodel_Product_' . (int) $id_product . '_*');
+        foreach ($rows as $row) {
+            list($table, $key, $r) = $row;
+            $isbn = self::khewaIsbnFromUpc((string) $r['upc']);
+            if ($isbn !== '' && $isbn !== (string) $r['isbn']) {
+                $db->update($table, array('isbn' => $isbn), '`' . $key . '` = ' . (int) $r['id']);
+            }
+        }
+        if ($id_product > 0) {
+            Cache::clean('objectmodel_Product_' . (int) $id_product . '_*');
+        }
+    }
+
+    /** Valid ISBN-13 made from a barcode, or '' when the barcode is empty or too short. */
+    public static function khewaIsbnFromUpc($upc)
+    {
+        $digits = preg_replace('/\D/', '', (string) $upc);
+        if (strlen($digits) < 10) {
+            return '';
+        }
+        $isbn = '978' . substr(substr($digits, 0, -1), -9);
+        $sum = 0;
+        for ($i = 0; $i < 12; ++$i) {
+            $sum += (int) $isbn[$i] * ($i % 2 ? 3 : 1);
+        }
+
+        return $isbn . ((10 - $sum % 10) % 10);
     }
 
     /**
