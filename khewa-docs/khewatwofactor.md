@@ -15,7 +15,10 @@ Customers are not touched. Only staff.
 - Every code sent, every good code, every wrong code and every lockout is in
   Advanced Parameters > Logs. Look for "Staff login code".
 - Settings: Modules > Khewa staff login code > Configure.
-  There you can turn it on or off, set the trust days, and remove trusted browsers.
+  There you set the trust days and remove trusted browsers.
+- **Always on (18 Dec 2026):** there is no on/off switch on the settings page any more
+  (the old `KHEWA2FA_ENABLED` setting is not read). The only way to turn the check off is a file
+  named `DISABLE_2FA` in the module folder. Staging has that file, because staging emails are off.
 - **No code for the two shop laptops (added 17 Dec 2026):** the staff emails in
   `TwoFactor::SKIP_EMAILS` (`src/TwoFactor.php`), now `Rock_Window@khewa.com` and `Rock@khewa.com`,
   log in with the password only. They have a made-up email, so a code could never reach them.

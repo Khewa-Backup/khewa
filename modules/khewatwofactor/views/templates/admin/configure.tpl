@@ -20,19 +20,6 @@
     </p>
 
     <div class="form-group">
-      <label class="control-label col-lg-3">{l s='Ask for a code at login' mod='khewatwofactor'}</label>
-      <div class="col-lg-9">
-        <span class="switch prestashop-switch fixed-width-lg">
-          <input type="radio" name="khewa2fa_enabled" id="khewa2fa_enabled_on" value="1" {if $k2fa_enabled}checked="checked"{/if}>
-          <label for="khewa2fa_enabled_on">{l s='Yes' mod='khewatwofactor'}</label>
-          <input type="radio" name="khewa2fa_enabled" id="khewa2fa_enabled_off" value="0" {if !$k2fa_enabled}checked="checked"{/if}>
-          <label for="khewa2fa_enabled_off">{l s='No' mod='khewatwofactor'}</label>
-          <a class="slide-button btn"></a>
-        </span>
-      </div>
-    </div>
-
-    <div class="form-group">
       <label class="control-label col-lg-3" for="khewa2fa_trust_days">{l s='Trust a browser for (days)' mod='khewatwofactor'}</label>
       <div class="col-lg-2">
         <input type="number" min="1" max="365" name="khewa2fa_trust_days" id="khewa2fa_trust_days" value="{$k2fa_trust_days|intval}">

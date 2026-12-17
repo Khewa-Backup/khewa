@@ -157,7 +157,6 @@ class Khewatwofactor extends Module
                 if ($days < 1 || $days > 365) {
                     $output .= $this->displayError($this->l('Trust days must be between 1 and 365.'));
                 } else {
-                    Configuration::updateGlobalValue(TwoFactor::CONFIG_ON, Tools::getValue('khewa2fa_enabled') === '1' ? 1 : 0);
                     Configuration::updateGlobalValue(TwoFactor::CONFIG_TRUST_DAYS, $days);
                     TwoFactor::resetCache();
                     $output .= $this->displayConfirmation($this->l('Settings saved.'));
@@ -187,7 +186,6 @@ class Khewatwofactor extends Module
         $this->context->smarty->assign([
             'k2fa_action' => $this->context->link->getAdminLink('AdminModules', true, [], ['configure' => $this->name]),
             'k2fa_token' => $formToken,
-            'k2fa_enabled' => (int) Configuration::getGlobalValue(TwoFactor::CONFIG_ON) === 1,
             'k2fa_trust_days' => TwoFactor::trustDays(),
             'k2fa_is_on' => TwoFactor::isOn(),
             'k2fa_switch_file' => TwoFactor::switchFileExists(),

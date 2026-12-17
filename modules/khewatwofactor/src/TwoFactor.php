@@ -128,26 +128,15 @@ final class TwoFactor
         if (self::switchFileExists()) {
             return false;
         }
+        // Khewa (18 Dec 2026): always on while the module is active. The settings switch
+        // (KHEWA2FA_ENABLED) is no longer read; the only off switch is the DISABLE_2FA file.
         try {
-            $db = Db::getInstance();
-            $active = $db->getValue('SELECT `active` FROM `' . _DB_PREFIX_ . 'module` WHERE `name` = \'' . pSQL(self::MODULE) . '\'', false);
-            if ((int) $active !== 1) {
-                return false;
-            }
-            $rows = $db->executeS('SELECT `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'' . pSQL(self::CONFIG_ON) . '\'', true, false);
+            $active = Db::getInstance()->getValue('SELECT `active` FROM `' . _DB_PREFIX_ . 'module` WHERE `name` = \'' . pSQL(self::MODULE) . '\'', false);
         } catch (\Throwable $e) {
             return false;
         }
-        if (empty($rows)) {
-            return false;
-        }
-        foreach ($rows as $row) {
-            if (trim((string) $row['value']) !== '1') {
-                return false;
-            }
-        }
 
-        return true;
+        return (int) $active === 1;
     }
 
     public static function resetCache(): void
