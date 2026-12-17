@@ -66,19 +66,19 @@ Deleting the folder works too. The back office keeps working.
 3. Log in. No code is asked.
 4. To turn it back on, delete the file `DISABLE_2FA`.
 
-### Way 3: change one setting in phpMyAdmin
+### Way 3: switch the module off in phpMyAdmin
+
+(The old `KHEWA2FA_ENABLED` setting no longer does anything since 18 Dec 2026.)
 
 1. In cPanel, open phpMyAdmin and pick the shop database.
 2. Click the SQL tab and run:
 
    ```sql
-   UPDATE ps_configuration SET value = '0' WHERE name = 'KHEWA2FA_ENABLED';
+   UPDATE ps_module SET active = 0 WHERE name = 'khewatwofactor';
    ```
 
-   (If your table names do not start with `ps_`, use your own start.)
 3. Log in. No code is asked.
-4. To turn it back on, run the same line with `'1'` instead of `'0'`,
-   or switch it on again in the module settings page.
+4. To turn it back on, run the same line with `1` instead of `0`.
 
 ## How to remove it
 
