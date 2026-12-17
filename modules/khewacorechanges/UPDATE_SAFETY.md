@@ -1,5 +1,7 @@
 # Core changes — handled or not
 
+> **Before updating any other module from a vendor zip, read `MODULE_CHANGES.md`.** It lists the Khewa features typed into other modules' files (RockPOS, gift card, Stripe, sales report, help desk, inventory and more), with files and commits. A vendor update removes them.
+
 ## PrestaShop 9.2 port (Nov 2026, branch `live-prestashop-9`)
 
 The module was copied from the 1.7.8 site and made 9.2-ready. **Installed on the local 9.2 shop on 2026-11-02** and checked item by item (see `VERIFICATION.md`, section "PrestaShop 9.2"). What changed for 9.2:
