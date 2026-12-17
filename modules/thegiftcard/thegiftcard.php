@@ -2725,7 +2725,11 @@ class Thegiftcard extends Module
             $cart_rule->date_to = date('Y-m-d', strtotime('+' . Configuration::get('GIFTCARD_EXPIRATION_TIME') . ' ' .
                 Configuration::get('GIFTCARD_EXPIRATION_DATE'), strtotime($cart_rule->date_from)));
             $cart_rule->reduction_amount = $data['amount'];
-            $cart_rule->reduction_tax = true;
+            // Khewa (b335fe748, f3714c8cc, 7648922cd; put back 17 Dec 2026, lost in the 1.18.3 update):
+            // a bought gift card is "tax excluded", so it comes off like a payment and the order keeps
+            // its full tax (khewacorechanges #18). Minimum amount stays "tax included".
+            $cart_rule->reduction_tax = false;
+            $cart_rule->minimum_amount_tax = true;
             $cart_rule->reduction_currency = (int) $order->id_currency;
             $cart_rule->cart_rule_restriction = (int) Configuration::get('GIFTCARD_CART_RULE') ? false : true;
             $cart_rule->shop_restriction = Shop::isFeatureActive() ? true : false;
@@ -2754,7 +2758,11 @@ class Thegiftcard extends Module
                 }
             }
 
+            // Khewa: keep it "tax excluded" through the update (as on the old shop)
+            $cart_rule->reduction_tax = false;
+            $cart_rule->minimum_amount_tax = true;
             $cart_rule->update();
+            Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'cart_rule` SET `reduction_tax` = 0, `minimum_amount_tax` = 1 WHERE `id_cart_rule` = ' . (int) $cart_rule->id);
         }
 
         return true;

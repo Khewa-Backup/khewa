@@ -60,7 +60,7 @@ Test: export a day with a web order, a POS sale, a refund and a credit slip; com
 | `thegiftcard.php` | change for RockPOS gift cards | `dd1943718` |
 | `controllers/front/page.php` | credit slip name, cron | `1b1152d6d` |
 
-**Status (17 Dec 2026): the "tax excluded" change was LOST** in the 1.18.1 → 1.18.3 update (`7670cb56a`, 22 Oct 2026). Gift cards sold on 9.2 are "tax included" and lower the order's tax (example: order 35674, $200 card, tax shown $7.40 instead of $30.41). To be fixed.
+**Status (17 Dec 2026):** the "tax excluded" change was lost in the 1.18.1 → 1.18.3 update (`7670cb56a`, 22 Oct 2026), so gift cards sold on 9.2 were "tax included" and lowered the order's tax (example: order 35674, $200 card, tax shown $7.40 instead of $30.41). **Put back locally on 17 Dec 2026** in `hookActionOrderStatusUpdate()` (marked `Khewa`). Not yet on staging or live. Gift cards made in the back office ("Gift card created from back office") stay "tax included", as on the old shop.
 Test: buy a gift card, check its voucher's Actions tab says Tax excluded; use a $200 card on a $233.95 cart: tax $30.41, paid $64.36.
 
 ## stripe_official (card payments)
