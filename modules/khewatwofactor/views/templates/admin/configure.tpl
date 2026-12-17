@@ -18,10 +18,6 @@
       {l s='Right now the check is:' mod='khewatwofactor'}
       {if $k2fa_is_on}<strong class="text-success">{l s='ON' mod='khewatwofactor'}</strong>{else}<strong class="text-danger">{l s='OFF' mod='khewatwofactor'}</strong>{/if}
     </p>
-    <p>
-      {l s='No code asked for (file config/skip-code.json):' mod='khewatwofactor'}
-      {if $k2fa_skip}<strong>{$k2fa_skip|escape:'html':'UTF-8'}</strong>{else}<em>{l s='nobody' mod='khewatwofactor'}</em>{/if}
-    </p>
 
     <div class="form-group">
       <label class="control-label col-lg-3">{l s='Ask for a code at login' mod='khewatwofactor'}</label>

@@ -91,34 +91,19 @@ final class TwoFactor
         return is_file(self::moduleDir() . self::SWITCH_FILE);
     }
 
-    /** Staff emails in this file are never asked for a code (shared shop laptops with no real inbox). */
-    public const SKIP_FILE = 'config/skip-code.json';
-
     /**
-     * Emails from config/skip-code.json, lower case. The file is a JSON list:
-     * ["laptop1@example.com", "laptop2@example.com"]. Missing or broken file = empty list.
-     * The web cannot read it (modules/.htaccess refuses every .json).
-     *
-     * @return string[]
+     * Khewa: staff emails that are never asked for a code. The two shop laptops have a
+     * made-up email, so a code could never reach them. Lower case. Edit here to change.
      */
+    public const SKIP_EMAILS = [
+        'rock_window@khewa.com',
+        'rock@khewa.com',
+    ];
+
+    /** @return string[] */
     public static function skipList(): array
     {
-        $file = self::moduleDir() . self::SKIP_FILE;
-        if (!is_file($file)) {
-            return [];
-        }
-        $data = json_decode((string) file_get_contents($file), true);
-        if (!is_array($data)) {
-            return [];
-        }
-        $emails = [];
-        foreach ($data as $email) {
-            if (is_string($email) && ($email = strtolower(trim($email))) !== '') {
-                $emails[] = $email;
-            }
-        }
-
-        return array_values(array_unique($emails));
+        return self::SKIP_EMAILS;
     }
 
     /** True when this staff member is active and on the skip list. Logs the login. */

@@ -193,7 +193,6 @@ class Khewatwofactor extends Module
             'k2fa_switch_file' => TwoFactor::switchFileExists(),
             'k2fa_mail_off' => (int) Configuration::get('PS_MAIL_METHOD') === Mail::METHOD_DISABLE,
             'k2fa_trusted' => $trusted,
-            'k2fa_skip' => implode(', ', TwoFactor::skipList()),
         ]);
 
         return $output . $this->display(__FILE__, 'views/templates/admin/configure.tpl');
