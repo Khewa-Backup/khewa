@@ -16,6 +16,14 @@ Customers are not touched. Only staff.
   Advanced Parameters > Logs. Look for "Staff login code".
 - Settings: Modules > Khewa staff login code > Configure.
   There you can turn it on or off, set the trust days, and remove trusted browsers.
+- **No code for some staff (skip list, added 17 Dec 2026):** staff whose email is in
+  `modules/khewatwofactor/config/skip-code.json` log in with the password only.
+  For the shop laptops that have a made-up email and so can never get a code.
+  The file is a list: `["laptop1@khewa.com", "laptop2@khewa.com"]` (capitals don't matter).
+  Empty list `[]` or no file = everyone gets a code. A switched-off staff member is never let through.
+  The settings page shows who is on the list. Each such login is in the Logs as
+  "login accepted without code (skip list)". The web cannot open the file (`modules/.htaccess` blocks `.json`).
+  Anyone with one of those passwords gets in without a code, so keep those passwords strong.
 
 ## Before you install: make sure live email works
 

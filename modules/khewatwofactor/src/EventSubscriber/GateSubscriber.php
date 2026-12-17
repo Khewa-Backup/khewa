@@ -73,7 +73,8 @@ class GateSubscriber
         $request = $event->getRequest();
         $ref = $this->refFromToken($event->getAuthenticatedToken());
         if ($ref !== null && $request->hasSession()
-            && TwoFactor::checkTrust($user->getId(), $request->cookies->get(TwoFactor::TRUST_COOKIE), (string) $request->getClientIp())) {
+            && (TwoFactor::isSkipped($user->getId(), (string) $request->getClientIp())
+                || TwoFactor::checkTrust($user->getId(), $request->cookies->get(TwoFactor::TRUST_COOKIE), (string) $request->getClientIp()))) {
             $request->getSession()->set(TwoFactor::SESSION_OK, $ref);
 
             return;
@@ -105,7 +106,8 @@ class GateSubscriber
         }
         $idEmployee = $user->getId();
         $ip = (string) $request->getClientIp();
-        if (TwoFactor::checkTrust($idEmployee, $request->cookies->get(TwoFactor::TRUST_COOKIE), $ip)) {
+        if (TwoFactor::isSkipped($idEmployee, $ip)
+            || TwoFactor::checkTrust($idEmployee, $request->cookies->get(TwoFactor::TRUST_COOKIE), $ip)) {
             $session->set(TwoFactor::SESSION_OK, $ref);
 
             return;
