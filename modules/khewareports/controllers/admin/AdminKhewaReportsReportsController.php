@@ -699,16 +699,18 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
 
         // ==================== Build dynamic tax column map ====================
         // Fixed columns: A=Combined Payment, B=Confirmed Orders, C=Products Excl, D=Products Incl,
-        //                E=Shipping, F=Total Sum (Tax Incl), G=Total Sum (Tax Excl),
-        //                H=Total Bill (Tax Incl), I=Total Bill (Tax Excl) → tax columns start at index 10 (J)
+        //                E=Total Bill (Tax Incl), F=Total Bill (Tax Excl) → tax columns start at index 7 (G)
+        // Khewa (22 Dec 2026): Total Shipping and both Total Sum columns removed; Total Bill is
+        // without shipping on the payment rows; shipping is only in the "Shipping Online" row,
+        // and a TOTAL row (SUBTOTAL + Shipping Online) follows it.
         $taxColumns = isset($sbpmData['tax_columns']) ? $sbpmData['tax_columns'] : array();
         $taxColMap = array(); // id_tax => column letter
         foreach ($taxColumns as $i => $tax) {
-            $colIndex = 10 + $i; // J=10, K=11, ...
+            $colIndex = 7 + $i; // G=7, H=8, ...
             $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex);
             $taxColMap[(int)$tax['id_tax']] = $colLetter;
         }
-        $lastTaxColIndex = 9 + count($taxColumns);
+        $lastTaxColIndex = 6 + count($taxColumns);
 
         // Optional gift-wrapping columns: only shown when at least one order in the
         // range had gift wrapping. Placed immediately after the dynamic tax columns.
@@ -721,7 +723,7 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
             $wrappingTaxCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastTaxColIndex + 2);
             $lastDataColIndex = $lastTaxColIndex + 2;
         }
-        $lastColLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(max(9, $lastDataColIndex));
+        $lastColLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(max(6, $lastDataColIndex));
 
         // Add sheet header spanning full dynamic width
         $this->addSheetHeader($sheet, $date_from, $date_to, 'Sales By Payment Method', $lastColLetter);
@@ -733,11 +735,8 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
             'B' => 'Confirmed Orders',
             'C' => 'Total Products (Tax Excl.)',
             'D' => 'Total Products (Tax Incl.)',
-            'E' => 'Total Shipping (Tax Incl.)',
-            'F' => 'Total Sum (Tax Incl)',
-            'G' => 'Total Sum (Tax Excl.)',
-            'H' => 'Total Bill (Tax Incl.)',
-            'I' => 'Total Bill (Tax Excl.)',
+            'E' => 'Total Bill (Tax Incl.)',
+            'F' => 'Total Bill (Tax Excl.)',
         );
         // Add one column per active tax type
         foreach ($taxColumns as $tax) {
@@ -762,9 +761,6 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
         $totalOrders = 0;
         $totalProductsExcl = 0;
         $totalProductsIncl = 0;
-        $totalShipping = 0;
-        $totalSumTaxIncl = 0;
-        $totalSumTaxExcl = 0;
         $totalPaid = 0;
         $totalPaidExcl = 0;
         $totalTaxes = array(); // dynamic: id_tax => total
@@ -777,18 +773,17 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
             $this->setCellValueSafe($sheet, 'B' . $row, $data['order_count']);
             $this->setNumericValue($sheet, 'C' . $row, (float)$data['total_products_tax_excl']);
             $this->setNumericValue($sheet, 'D' . $row, (float)$data['total_products_tax_incl']);
-            $this->setNumericValue($sheet, 'E' . $row, (float)$data['total_shipping_tax_incl']);
-            $totalSum = (float)$data['total_products_tax_incl'] + (float)$data['total_shipping_tax_incl'];
-            $this->setNumericValue($sheet, 'F' . $row, $totalSum);
-            // Total Sum (Tax Excl.) — same formula as the tax-incl column, on tax-excl amounts.
-            $totalSumExcl = (float)$data['total_products_tax_excl'] + (isset($data['total_shipping_tax_excl']) ? (float)$data['total_shipping_tax_excl'] : 0);
-            $this->setNumericValue($sheet, 'G' . $row, $totalSumExcl);
-            // Total Bill = real cash actually tendered (gift cards / vouchers / etc. excluded).
+            // Total Bill = real cash actually tendered (gift cards / vouchers / etc. excluded),
+            // without shipping (Khewa 22 Dec 2026: shipping is in the "Shipping Online" row).
+            $rowShipIncl = (float)$data['total_shipping_tax_incl'];
+            $rowShipExcl = isset($data['total_shipping_tax_excl']) ? (float)$data['total_shipping_tax_excl'] : 0;
             $realPaid = isset($data['real_paid_tax_incl']) ? (float)$data['real_paid_tax_incl'] : (float)$data['total_paid_tax_incl'];
-            $this->setNumericValue($sheet, 'H' . $row, $realPaid);
+            $realPaid = round($realPaid - $rowShipIncl, 2);
+            $this->setNumericValue($sheet, 'E' . $row, $realPaid);
             // Total Bill (Tax Excl.) — same real-tender logic, tax stripped.
             $realPaidExcl = isset($data['real_paid_tax_excl']) ? (float)$data['real_paid_tax_excl'] : 0;
-            $this->setNumericValue($sheet, 'I' . $row, $realPaidExcl);
+            $realPaidExcl = round($realPaidExcl - $rowShipExcl, 2);
+            $this->setNumericValue($sheet, 'F' . $row, $realPaidExcl);
             // Dynamic tax columns
             foreach ($taxColMap as $taxId => $colLetter) {
                 $taxAmount = isset($data['taxes'][$taxId]) ? (float)$data['taxes'][$taxId] : 0;
@@ -812,23 +807,18 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
             $totalOrders += (int)$data['order_count'];
             $totalProductsExcl += (float)$data['total_products_tax_excl'];
             $totalProductsIncl += (float)$data['total_products_tax_incl'];
-            $totalShipping += (float)$data['total_shipping_tax_incl'];
-            $totalSumTaxIncl += $totalSum;
-            $totalSumTaxExcl += $totalSumExcl;
             $totalPaid += $realPaid;
             $totalPaidExcl += $realPaidExcl;
             $row++;
         }
-        // TOTALS row
-        $this->setCellValueSafe($sheet, 'A' . $row, 'TOTALS');
+        // SUBTOTAL row (was "TOTALS")
+        $subtotalTaxes = array();
+        $this->setCellValueSafe($sheet, 'A' . $row, 'SUBTOTAL');
         $this->setCellValueSafe($sheet, 'B' . $row, $totalOrders);
         $this->setNumericValue($sheet, 'C' . $row, $totalProductsExcl);
         $this->setNumericValue($sheet, 'D' . $row, $totalProductsIncl);
-        $this->setNumericValue($sheet, 'E' . $row, $totalShipping);
-        $this->setNumericValue($sheet, 'F' . $row, $totalSumTaxIncl);
-        $this->setNumericValue($sheet, 'G' . $row, $totalSumTaxExcl);
-        $this->setNumericValue($sheet, 'H' . $row, $totalPaid);
-        $this->setNumericValue($sheet, 'I' . $row, $totalPaidExcl);
+        $this->setNumericValue($sheet, 'E' . $row, $totalPaid);
+        $this->setNumericValue($sheet, 'F' . $row, $totalPaidExcl);
         foreach ($taxColMap as $taxId => $colLetter) {
             // Use the round-once column total from getSBPMData (not the sum of per-bucket
             // rounded values) so the TOTALS row matches the Taxes-tab Net Tax to the cent.
@@ -836,6 +826,7 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
                 ? (float)$sbpmData['tax_totals'][$taxId]
                 : (isset($totalTaxes[$taxId]) ? $totalTaxes[$taxId] : 0);
             $this->setNumericValue($sheet, $colLetter . $row, $colTotal);
+            $subtotalTaxes[$taxId] = $colTotal;
         }
         if ($hasWrapping) {
             $this->setNumericValue($sheet, $wrappingCostCol . $row, $totalWrappingCost);
@@ -845,27 +836,39 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
         $sheet->getStyle('A' . $row . ':' . $lastColLetter . $row)->getFont()->setBold(true);
         $row++;
 
-        // Shipping Online row (between TOTALS and Refund Online)
+        // Shipping Online row (between SUBTOTAL and TOTAL): shipping under Total Bill
+        $shipOnlineIncl = (float)$sbpmData['online']['shipping_incl'];
+        $shipOnlineExcl = isset($sbpmData['online']['shipping_excl']) ? (float)$sbpmData['online']['shipping_excl'] : 0;
+        $shipOnlineTaxes = array();
         $this->setCellValueSafe($sheet, 'A' . $row, 'Shipping Online');
-        $this->setNumericValue($sheet, 'E' . $row, (float)$sbpmData['online']['shipping_incl']);
+        $this->setNumericValue($sheet, 'E' . $row, $shipOnlineIncl);
+        $this->setNumericValue($sheet, 'F' . $row, $shipOnlineExcl);
         foreach ($taxColMap as $taxId => $colLetter) {
             $shippingTax = isset($sbpmData['online']['shipping_taxes'][$taxId]) ? (float)$sbpmData['online']['shipping_taxes'][$taxId] : 0;
             $this->setNumericValue($sheet, $colLetter . $row, $shippingTax);
+            $shipOnlineTaxes[$taxId] = $shippingTax;
         }
+        $row++;
+
+        // TOTAL row = SUBTOTAL + Shipping Online (Orders and Total Products left empty)
+        $this->setCellValueSafe($sheet, 'A' . $row, 'TOTAL');
+        $this->setNumericValue($sheet, 'E' . $row, round($totalPaid + $shipOnlineIncl, 2));
+        $this->setNumericValue($sheet, 'F' . $row, round($totalPaidExcl + $shipOnlineExcl, 2));
+        foreach ($taxColMap as $taxId => $colLetter) {
+            $this->setNumericValue($sheet, $colLetter . $row, round($subtotalTaxes[$taxId] + $shipOnlineTaxes[$taxId], 2));
+        }
+        $sheet->getStyle('A' . $row . ':' . $lastColLetter . $row)->getFont()->setBold(true);
         $row++;
 
         // Refund Online breakdown row
         $this->setCellValueSafe($sheet, 'A' . $row, 'Refund Online');
         $this->setNumericValue($sheet, 'C' . $row, (float)$sbpmData['online']['refund_products_excl']);
         $this->setNumericValue($sheet, 'D' . $row, (float)$sbpmData['online']['refund_products_incl']);
-        $this->setNumericValue($sheet, 'E' . $row, (float)$sbpmData['online']['refund_shipping_incl']);
         $refundOnlineSum = round((float)$sbpmData['online']['refund_products_incl'] + (float)$sbpmData['online']['refund_shipping_incl'], 2);
         // No tax-excl shipping figure is tracked for refunds; products-excl only.
         $refundOnlineSumExcl = round((float)$sbpmData['online']['refund_products_excl'], 2);
-        $this->setNumericValue($sheet, 'F' . $row, $refundOnlineSum);
-        $this->setNumericValue($sheet, 'G' . $row, $refundOnlineSumExcl);
-        $this->setNumericValue($sheet, 'H' . $row, $refundOnlineSum);
-        $this->setNumericValue($sheet, 'I' . $row, $refundOnlineSumExcl);
+        $this->setNumericValue($sheet, 'E' . $row, $refundOnlineSum);
+        $this->setNumericValue($sheet, 'F' . $row, $refundOnlineSumExcl);
         foreach ($taxColMap as $taxId => $colLetter) {
             $refundTax = isset($sbpmData['online']['refund_taxes'][$taxId]) ? (float)$sbpmData['online']['refund_taxes'][$taxId] : 0;
             $this->setNumericValue($sheet, $colLetter . $row, $refundTax);
@@ -876,13 +879,10 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
         $this->setCellValueSafe($sheet, 'A' . $row, 'Refund Instore');
         $this->setNumericValue($sheet, 'C' . $row, (float)$sbpmData['instore']['refund_products_excl']);
         $this->setNumericValue($sheet, 'D' . $row, (float)$sbpmData['instore']['refund_products_incl']);
-        $this->setNumericValue($sheet, 'E' . $row, (float)$sbpmData['instore']['refund_shipping_incl']);
         $refundInstoreSum = round((float)$sbpmData['instore']['refund_products_incl'] + (float)$sbpmData['instore']['refund_shipping_incl'], 2);
         $refundInstoreSumExcl = round((float)$sbpmData['instore']['refund_products_excl'], 2);
-        $this->setNumericValue($sheet, 'F' . $row, $refundInstoreSum);
-        $this->setNumericValue($sheet, 'G' . $row, $refundInstoreSumExcl);
-        $this->setNumericValue($sheet, 'H' . $row, $refundInstoreSum);
-        $this->setNumericValue($sheet, 'I' . $row, $refundInstoreSumExcl);
+        $this->setNumericValue($sheet, 'E' . $row, $refundInstoreSum);
+        $this->setNumericValue($sheet, 'F' . $row, $refundInstoreSumExcl);
         foreach ($taxColMap as $taxId => $colLetter) {
             $refundTax = isset($sbpmData['instore']['refund_taxes'][$taxId]) ? (float)$sbpmData['instore']['refund_taxes'][$taxId] : 0;
             $this->setNumericValue($sheet, $colLetter . $row, $refundTax);

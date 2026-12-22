@@ -1308,6 +1308,7 @@ class KhewaReportsData
                 'credit_slip' => 0,
                 'discount' => 0,
                 'shipping_incl' => 0,
+                'shipping_excl' => 0,
                 'shipping_taxes' => array(),
                 'refund' => 0,
                 'refund_products_excl' => 0,
@@ -1326,6 +1327,7 @@ class KhewaReportsData
                 'credit_slip' => 0,
                 'discount' => 0,
                 'shipping_incl' => 0,
+                'shipping_excl' => 0,
                 'shipping_taxes' => array(),
                 'refund' => 0,
                 'refund_products_excl' => 0,
@@ -2036,7 +2038,8 @@ class KhewaReportsData
 
         // ONLINE shipping totals (for SBPM top table "Shipping Online" row)
         $sql = '
-        SELECT IFNULL(SUM(CASE WHEN ' . $this->getFreeShippingExistsSql('o') . ' THEN 0 ELSE o.total_shipping_tax_incl END), 0) as shipping_incl
+        SELECT IFNULL(SUM(CASE WHEN ' . $this->getFreeShippingExistsSql('o') . ' THEN 0 ELSE o.total_shipping_tax_incl END), 0) as shipping_incl,
+            IFNULL(SUM(CASE WHEN ' . $this->getFreeShippingExistsSql('o') . ' THEN 0 ELSE o.total_shipping_tax_excl END), 0) as shipping_excl
         FROM ' . _DB_PREFIX_ . 'orders o
         WHERE o.date_add >= "' . $this->date_from . '"
         AND o.date_add <= "' . $this->date_to . '"
@@ -2044,7 +2047,10 @@ class KhewaReportsData
         ' . $refundDateCondition . '
         AND ' . $this->getNotPosModuleCondition('o.module') . '
         ';
-        $result['online']['shipping_incl'] = (float)Db::getInstance()->getValue($sql);
+        // Khewa (22 Dec 2026): tax-excl shipping too, for the SBPM "Shipping Online" Total Bill (Tax Excl.)
+        $shippingOnlineRow = Db::getInstance()->getRow($sql);
+        $result['online']['shipping_incl'] = (float)$shippingOnlineRow['shipping_incl'];
+        $result['online']['shipping_excl'] = (float)$shippingOnlineRow['shipping_excl'];
 
         $sql = '
         SELECT oit.id_tax, IFNULL(SUM(oit.amount), 0) as shipping_tax
