@@ -850,28 +850,19 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
         }
         $row++;
 
-        // TOTAL row = SUBTOTAL + Shipping Online (Orders and Total Products left empty)
-        $this->setCellValueSafe($sheet, 'A' . $row, 'TOTAL');
-        $this->setNumericValue($sheet, 'E' . $row, round($totalPaid + $shipOnlineIncl, 2));
-        $this->setNumericValue($sheet, 'F' . $row, round($totalPaidExcl + $shipOnlineExcl, 2));
-        foreach ($taxColMap as $taxId => $colLetter) {
-            $this->setNumericValue($sheet, $colLetter . $row, round($subtotalTaxes[$taxId] + $shipOnlineTaxes[$taxId], 2));
-        }
-        $sheet->getStyle('A' . $row . ':' . $lastColLetter . $row)->getFont()->setBold(true);
-        $row++;
-
         // Refund Online breakdown row
         $this->setCellValueSafe($sheet, 'A' . $row, 'Refund Online');
         $this->setNumericValue($sheet, 'C' . $row, (float)$sbpmData['online']['refund_products_excl']);
         $this->setNumericValue($sheet, 'D' . $row, (float)$sbpmData['online']['refund_products_incl']);
         $refundOnlineSum = round((float)$sbpmData['online']['refund_products_incl'] + (float)$sbpmData['online']['refund_shipping_incl'], 2);
-        // No tax-excl shipping figure is tracked for refunds; products-excl only.
-        $refundOnlineSumExcl = round((float)$sbpmData['online']['refund_products_excl'], 2);
+        $refundOnlineSumExcl = round((float)$sbpmData['online']['refund_products_excl'] + (float)$sbpmData['online']['refund_shipping_excl'], 2);
+        $refundOnlineTaxes = array();
         $this->setNumericValue($sheet, 'E' . $row, $refundOnlineSum);
         $this->setNumericValue($sheet, 'F' . $row, $refundOnlineSumExcl);
         foreach ($taxColMap as $taxId => $colLetter) {
             $refundTax = isset($sbpmData['online']['refund_taxes'][$taxId]) ? (float)$sbpmData['online']['refund_taxes'][$taxId] : 0;
             $this->setNumericValue($sheet, $colLetter . $row, $refundTax);
+            $refundOnlineTaxes[$taxId] = $refundTax;
         }
         $row++;
 
@@ -880,13 +871,26 @@ class AdminKhewaReportsReportsController extends ModuleAdminController
         $this->setNumericValue($sheet, 'C' . $row, (float)$sbpmData['instore']['refund_products_excl']);
         $this->setNumericValue($sheet, 'D' . $row, (float)$sbpmData['instore']['refund_products_incl']);
         $refundInstoreSum = round((float)$sbpmData['instore']['refund_products_incl'] + (float)$sbpmData['instore']['refund_shipping_incl'], 2);
-        $refundInstoreSumExcl = round((float)$sbpmData['instore']['refund_products_excl'], 2);
+        $refundInstoreSumExcl = round((float)$sbpmData['instore']['refund_products_excl'] + (float)$sbpmData['instore']['refund_shipping_excl'], 2);
+        $refundInstoreTaxes = array();
         $this->setNumericValue($sheet, 'E' . $row, $refundInstoreSum);
         $this->setNumericValue($sheet, 'F' . $row, $refundInstoreSumExcl);
         foreach ($taxColMap as $taxId => $colLetter) {
             $refundTax = isset($sbpmData['instore']['refund_taxes'][$taxId]) ? (float)$sbpmData['instore']['refund_taxes'][$taxId] : 0;
             $this->setNumericValue($sheet, $colLetter . $row, $refundTax);
+            $refundInstoreTaxes[$taxId] = $refundTax;
         }
+        $row++;
+
+        // Khewa: TOTAL row = SUBTOTAL + Shipping Online - Refund Online - Refund Instore
+        // (last row of the top table; Orders and Total Products left empty)
+        $this->setCellValueSafe($sheet, 'A' . $row, 'TOTAL');
+        $this->setNumericValue($sheet, 'E' . $row, round($totalPaid + $shipOnlineIncl - $refundOnlineSum - $refundInstoreSum, 2));
+        $this->setNumericValue($sheet, 'F' . $row, round($totalPaidExcl + $shipOnlineExcl - $refundOnlineSumExcl - $refundInstoreSumExcl, 2));
+        foreach ($taxColMap as $taxId => $colLetter) {
+            $this->setNumericValue($sheet, $colLetter . $row, round($subtotalTaxes[$taxId] + $shipOnlineTaxes[$taxId] - $refundOnlineTaxes[$taxId] - $refundInstoreTaxes[$taxId], 2));
+        }
+        $sheet->getStyle('A' . $row . ':' . $lastColLetter . $row)->getFont()->setBold(true);
         $row++;
 
         $topSectionEndRow = $row - 1; // Track where top section ends (includes refund rows)

@@ -1314,6 +1314,7 @@ class KhewaReportsData
                 'refund_products_excl' => 0,
                 'refund_products_incl' => 0,
                 'refund_shipping_incl' => 0,
+                'refund_shipping_excl' => 0,
                 'refund_taxes' => array(),
                 'total' => 0
             ),
@@ -1333,6 +1334,7 @@ class KhewaReportsData
                 'refund_products_excl' => 0,
                 'refund_products_incl' => 0,
                 'refund_shipping_incl' => 0,
+                'refund_shipping_excl' => 0,
                 'refund_taxes' => array(),
                 'total' => 0
             ),
@@ -2078,7 +2080,8 @@ class KhewaReportsData
         SELECT
             IFNULL(SUM(os.total_products_tax_excl), 0) as products_excl,
             IFNULL(SUM(os.total_products_tax_incl), 0) as products_incl,
-            IFNULL(SUM(os.total_shipping_tax_incl), 0) as shipping_incl
+            IFNULL(SUM(os.total_shipping_tax_incl), 0) as shipping_incl,
+            IFNULL(SUM(os.total_shipping_tax_excl), 0) as shipping_excl
         FROM ' . _DB_PREFIX_ . 'orders o
         INNER JOIN ' . _DB_PREFIX_ . 'order_slip os ON o.id_order = os.id_order
         WHERE os.date_add >= "' . $this->date_from . '"
@@ -2092,6 +2095,7 @@ class KhewaReportsData
         $result['online']['refund_products_excl'] = (float)$onlineRefundRow['products_excl'];
         $result['online']['refund_products_incl'] = (float)$onlineRefundRow['products_incl'];
         $result['online']['refund_shipping_incl'] = (float)$onlineRefundRow['shipping_incl'];
+        $result['online']['refund_shipping_excl'] = (float)$onlineRefundRow['shipping_excl'];
 
         // Get ONLINE Refund taxes - all tax IDs, proportional to refunded product amount
         $sql = '
@@ -2129,7 +2133,8 @@ class KhewaReportsData
         SELECT
             IFNULL(SUM(os.total_products_tax_excl), 0) as products_excl,
             IFNULL(SUM(os.total_products_tax_incl), 0) as products_incl,
-            IFNULL(SUM(os.total_shipping_tax_incl), 0) as shipping_incl
+            IFNULL(SUM(os.total_shipping_tax_incl), 0) as shipping_incl,
+            IFNULL(SUM(os.total_shipping_tax_excl), 0) as shipping_excl
         FROM ' . _DB_PREFIX_ . 'orders o
         INNER JOIN ' . _DB_PREFIX_ . 'order_slip os ON o.id_order = os.id_order
         WHERE os.date_add >= "' . $this->date_from . '"
@@ -2143,6 +2148,7 @@ class KhewaReportsData
         $result['instore']['refund_products_excl'] = (float)$instoreRefundRow['products_excl'];
         $result['instore']['refund_products_incl'] = (float)$instoreRefundRow['products_incl'];
         $result['instore']['refund_shipping_incl'] = (float)$instoreRefundRow['shipping_incl'];
+        $result['instore']['refund_shipping_excl'] = (float)$instoreRefundRow['shipping_excl'];
 
         // Get IN-STORE Refund taxes - all tax IDs, proportional to refunded product amount
         $sql = '
@@ -2185,11 +2191,13 @@ class KhewaReportsData
                 $result['online']['refund_products_excl'] += $partialRefund['refund_products_tax_excl'];
                 $result['online']['refund_products_incl'] += $partialRefund['refund_products_tax_incl'];
                 $result['online']['refund_shipping_incl'] += $partialRefund['refund_shipping_tax_incl'];
+                $result['online']['refund_shipping_excl'] += isset($partialRefund['refund_shipping_tax_excl']) ? (float)$partialRefund['refund_shipping_tax_excl'] : 0;
             } else {
                 $result['instore']['refund'] += $partialRefund['amount'];
                 $result['instore']['refund_products_excl'] += $partialRefund['refund_products_tax_excl'];
                 $result['instore']['refund_products_incl'] += $partialRefund['refund_products_tax_incl'];
                 $result['instore']['refund_shipping_incl'] += $partialRefund['refund_shipping_tax_incl'];
+                $result['instore']['refund_shipping_excl'] += isset($partialRefund['refund_shipping_tax_excl']) ? (float)$partialRefund['refund_shipping_tax_excl'] : 0;
             }
         }
 
